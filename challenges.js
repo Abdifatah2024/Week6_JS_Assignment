@@ -60,6 +60,11 @@ const btnSale     = document.querySelector("#btn-sale");
 const cartCount   = document.querySelector("#cart-count");
 const cartItems   = document.querySelector("#cart-items");
 
+// Stretch elements
+const btnUnder30  = document.querySelector("#btn-under30");
+const cartTotal   = document.querySelector("#cart-total");
+const btnClear    = document.querySelector("#btn-clear");
+
 
 // The cart starts empty. We only ever add to it.
 let cart = [];
@@ -85,6 +90,15 @@ let cart = [];
 function productsToHTML(list) {
   // .map() each product to a card string, then .join("") them
   // into ONE string and return it.
+  return list
+    .map((product) => `
+    <div class="card">
+      <img src="${product.image}" alt="${product.name}" />
+      <h3>${product.name}</h3>
+      <p class="price">$${product.price}</p>
+      <button class="add-btn" data-name="${product.name}">Add to Cart 🛒</button>
+    </div>`)
+    .join("");
 }
 
 
@@ -100,18 +114,29 @@ function productsToHTML(list) {
    ------------------------------------------------------------ */
 
 filters.addEventListener("click", (event) => {
+  // Ignore clicks on the empty space between the buttons
+  if (!event.target.classList.contains("filter-btn")) return;
+
   const onSaleOnly = event.target.id === "btn-sale";
+  const under30Only = event.target.id === "btn-under30"; // Stretch
 
   // Step 1: Filter the products based on onSaleOnly
   let visible = products;
   if (onSaleOnly) {
     visible = products.filter((product) => product.onSale);
   }
+  // Stretch: Under $30 filter — same pattern, different test
+  if (under30Only) {
+    visible = products.filter((product) => product.price < 30);
+  }
 
   // Step 2: Show the remaining products on the page with productsToHTML function and innerHTML
+  productList.innerHTML = productsToHTML(visible);
 
   // Step 3: Toggle the "active" class on the buttons to show which one is selected, either btnAll or btnSale
-
+  btnAll.classList.toggle("active", !onSaleOnly && !under30Only);
+  btnSale.classList.toggle("active", onSaleOnly);
+  btnUnder30.classList.toggle("active", under30Only);
 });
 
 
@@ -126,6 +151,13 @@ function renderCart() {
   cartItems.innerHTML = cart
     .map((name) => `<li>${name}</li>`)
     .join("");
+
+  // Stretch: total price of everything in the cart
+  const total = cart.reduce((sum, name) => {
+    const product = products.find((p) => p.name === name);
+    return sum + product.price;
+  }, 0);
+  cartTotal.textContent = total;
 }
 
 
@@ -141,12 +173,24 @@ function renderCart() {
    ------------------------------------------------------------ */
 
 productList.addEventListener("click", (event) => {
-   // Step 1: Check if the clicked element has the class "add-btn"
-
+  // Step 1: Check if the clicked element has the class "add-btn"
+  if (event.target.classList.contains("add-btn")) {
     // Step 2: If it does, read the product name from data-name and push it into the cart array
+    cart.push(event.target.dataset.name);
 
     // Step 3: Call renderCart() to update the cart display
+    renderCart();
+  }
+});
 
+
+/* ------------------------------------------------------------
+   🚀 Stretch — Clear cart button
+   ------------------------------------------------------------ */
+
+btnClear.addEventListener("click", () => {
+  cart = [];
+  renderCart();
 });
 
 
